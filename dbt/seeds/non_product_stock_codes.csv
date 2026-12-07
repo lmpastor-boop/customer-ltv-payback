@@ -1,0 +1,26 @@
+stock_code,category,note
+POST,postage,Postage
+DOT,postage,Dotcom postage
+C2,postage,Carriage
+C3,postage,Carriage (blank description)
+M,adjustment,Manual price entry
+D,adjustment,Discount
+S,adjustment,Samples
+ADJUST,adjustment,Manual adjustment
+ADJUST2,adjustment,Manual adjustment
+B,adjustment,Adjust bad debt
+BANK CHARGES,fee,Bank charges
+AMAZONFEE,fee,Amazon fee
+CRUK,fee,CRUK charity commission
+TEST001,test,Test product
+TEST002,test,Test product
+GIFT,gift_voucher,Gift voucher
+GIFT_0001_10,gift_voucher,Gift voucher
+GIFT_0001_20,gift_voucher,Gift voucher
+GIFT_0001_30,gift_voucher,Gift voucher
+GIFT_0001_40,gift_voucher,Gift voucher
+GIFT_0001_50,gift_voucher,Gift voucher
+GIFT_0001_60,gift_voucher,Gift voucher
+GIFT_0001_70,gift_voucher,Gift voucher
+GIFT_0001_80,gift_voucher,Gift voucher
+GIFT_0001_90,gift_voucher,Gift voucher

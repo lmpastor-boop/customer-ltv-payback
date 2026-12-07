@@ -1,0 +1,4 @@
+version,customers,repeat_by_90d,repeat_by_365d,median_days
+"Main: later day, Dec 2009 excluded",4901,0.42135,0.70449,126.00000
+Include Dec 2009 cohort,5852,0.45007,0.73901,110.00000
+Count same-day second invoices,4901,0.44524,0.71638,116.00000

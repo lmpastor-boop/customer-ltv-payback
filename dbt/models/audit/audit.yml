@@ -1,0 +1,7 @@
+version: 2
+models:
+  - name: exclusion_waterfall
+    description: Rows and revenue removed by each cleaning rule, in waterfall order, plus standalone counts.
+    columns:
+      - name: rule
+        tests: [unique, not_null]

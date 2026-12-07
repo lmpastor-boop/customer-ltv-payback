@@ -1,0 +1,8 @@
+step,rule,description,rows_removed,rows_remaining,share_of_raw_rows,revenue_removed,rows_flagged_standalone,n_raw
+1,sheet_overlap,Rows in both Excel sheets (2010-12-01..09); keep the sheet-2 copy,22523,1044848,0.021101378995681912,377488.4500000048,22523,1067371
+2,cancellation,"Invoice starts with C; removed from purchases, netted as returns in fct_return_lines",19165,1025683,0.01795533137025458,-1465303.659999966,19494,1067371
+3,negative_quantity,Quantity <= 0 on a non-cancelled invoice,3393,1022290,0.0031788384732206517,0.0,22950,1067371
+4,missing_customer_id,No Customer ID; cannot be tied to a customer,231175,791115,0.21658354967485532,2943514.59999907,243007,1067371
+5,postage_and_fees,"Postage, carriage, fees, manual adjustments, tests, vouchers (seed list)",2848,788267,0.0026682381290104376,306610.1810000001,5913,1067371
+6,nonpositive_price,"Unit price <= 0 (free items, bad-debt entries)",61,788206,5.7149763296923e-05,0.0,6207,1067371
+7,exact_duplicate,Same values in all 8 columns as an earlier line in the same sheet,11610,776596,0.010877192653725836,56358.25999999951,11812,1067371

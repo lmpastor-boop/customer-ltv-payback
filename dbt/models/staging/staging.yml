@@ -1,0 +1,29 @@
+version: 2
+models:
+  - name: stg_transactions_flagged
+    description: Every raw line with exclusion flags and the first rule that removes it.
+    columns:
+      - name: source_row_id
+        tests: [unique, not_null]
+      - name: exclusion_reason
+        tests:
+          - accepted_values:
+              arguments:
+                values: [sheet_overlap, cancellation, negative_quantity, missing_customer_id, postage_and_fees, nonpositive_price, exact_duplicate]
+  - name: stg_transactions
+    description: Clean product purchase lines from identified customers.
+    tests:
+      - expression_is_true: {arguments: {expression: "quantity > 0"}}
+      - expression_is_true: {arguments: {expression: "unit_price > 0"}}
+      - expression_is_true: {arguments: {expression: "line_revenue > 0"}}
+      - expression_is_true: {arguments: {expression: "upper(invoice_id) not like 'C%'"}}
+      - expression_is_true: {arguments: {expression: "invoice_ts between timestamp '2009-12-01' and timestamp '2011-12-10'"}}
+    columns:
+      - name: source_row_id
+        tests: [unique, not_null]
+      - name: invoice_id
+        tests: [not_null]
+      - name: customer_id
+        tests: [not_null]
+      - name: stock_code
+        tests: [not_null]

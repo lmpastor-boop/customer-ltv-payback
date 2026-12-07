@@ -1,0 +1,13 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: online_retail
+        description: UCI Online Retail II, both Excel sheets stacked as loaded by scripts/load_raw.py.
+        columns:
+          - name: source_row_id
+            tests: [unique, not_null]
+          - name: source_sheet
+            tests:
+              - accepted_values: {arguments: {values: [1, 2]}}

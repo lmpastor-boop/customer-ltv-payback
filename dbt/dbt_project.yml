@@ -1,0 +1,39 @@
+name: customer_ltv_payback
+version: "0.1.0"
+config-version: 2
+profile: customer_ltv_payback
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+
+vars:
+  # Backtest split from the project plan: fit through this date, predict Jul-Dec 2011.
+  calibration_end_date: "2011-06-30"
+  # GUESS: a customer is "wholesale" when average order value >= this (about the 99th percentile).
+  wholesale_aov_threshold: 2000
+  # CHOSEN by Larry 2026-12-07: acquisition tier from FIRST-order value (GBP), known on day one.
+  # small < tier_small_max <= mid < tier_mid_max <= large < wholesale_first_order_min <= wholesale
+  tier_small_max: 300
+  tier_mid_max: 1000
+  wholesale_first_order_min: 2000
+  # Sheet 1 of the UCI file runs to 2010-12-09 and sheet 2 starts 2010-12-01; sheet-1 rows from this date on are copies.
+  sheet_overlap_start: "2010-12-01"
+
+models:
+  customer_ltv_payback:
+    staging:
+      +materialized: table
+    marts:
+      +materialized: table
+    audit:
+      +materialized: table
+
+seeds:
+  customer_ltv_payback:
+    non_product_stock_codes:
+      +column_types:
+        stock_code: varchar
+        category: varchar
+        note: varchar

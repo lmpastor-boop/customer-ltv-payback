@@ -1,0 +1,61 @@
+version: 2
+models:
+  - name: fct_orders
+    description: One row per clean invoice.
+    tests:
+      - expression_is_true: {arguments: {expression: "order_revenue > 0"}}
+      - expression_is_true: {arguments: {expression: "n_units > 0"}}
+      - expression_is_true: {arguments: {expression: "days_since_prev_order is null or days_since_prev_order >= 0"}}
+      - expression_is_true: {arguments: {expression: "(customer_order_number = 1) = (days_since_prev_order is null)"}}
+    columns:
+      - name: invoice_id
+        tests: [unique, not_null]
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships: {arguments: {to: ref('dim_customers'), field: customer_id}}
+      - name: order_ts
+        tests: [not_null]
+  - name: dim_customers
+    description: One row per customer with lifetime and calibration-period summaries and a segment flag.
+    tests:
+      - expression_is_true: {arguments: {expression: "first_order_ts <= last_order_ts"}}
+      - expression_is_true: {arguments: {expression: "n_orders >= n_orders_calibration"}}
+      - expression_is_true: {arguments: {expression: "total_revenue_capped_p99 <= total_revenue + 1e-9"}}
+      - expression_is_true: {arguments: {expression: "(n_orders_calibration = 0) = (segment_calibration is null)"}}
+      - expression_is_true: {arguments: {expression: "abs(net_revenue - (total_revenue - returns_value)) < 1e-6"}}
+      - expression_is_true: {arguments: {expression: "returns_value >= 0"}}
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+      - name: cohort_month
+        tests: [not_null]
+      - name: segment
+        tests:
+          - not_null
+          - accepted_values: {arguments: {values: [retail, wholesale]}}
+      - name: acquisition_tier
+        description: First-order value band (small/mid/large/wholesale). Chosen segment for the CAC grid.
+        tests:
+          - not_null
+          - accepted_values: {arguments: {values: [small, mid, large, wholesale]}}
+  - name: cohort_retention
+    description: Cohort by months-since-first-purchase retention and cumulative revenue, zero-filled.
+    tests:
+      - expression_is_true: {arguments: {expression: "active_customers <= cohort_size"}}
+      - expression_is_true: {arguments: {expression: "retention_rate between 0 and 1"}}
+      - expression_is_true: {arguments: {expression: "months_since_first > 0 or retention_rate = 1"}}
+    columns:
+      - name: cohort_month
+        tests: [not_null]
+  - name: fct_return_lines
+    description: One row per cancellation line with its netting status (netted, unmatched, or excluded by a cleaning rule).
+    tests:
+      - expression_is_true: {arguments: {expression: "return_status != 'netted' or (return_value > 0 and returned_units > 0 and customer_id is not null)"}}
+    columns:
+      - name: source_row_id
+        tests: [unique, not_null]
+      - name: return_status
+        tests:
+          - not_null
+          - accepted_values: {arguments: {values: [netted, unmatched, sheet_overlap, missing_customer_id, postage_and_fees, invalid, exact_duplicate]}}
