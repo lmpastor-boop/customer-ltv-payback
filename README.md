@@ -199,11 +199,33 @@ validated by the backtest. Revenue, not margin: unit economics come later.
 
 ## CAC payback grid (step 6)
 
-`scripts/cac_payback_grid.py` -> `outputs/cac_payback_grid.csv` (every tier x margin x CAC cell),
-`outputs/cac_max_by_tier.csv` (summary) and `outputs/charts/cac_payback_grid.png`.
-Contribution = gross margin x net revenue. Payback month = first month after the first order (month k = k x 365/12
-days; 0 = the first order itself) when cumulative contribution covers CAC; ">12" if not within 12 months, since the
-model is only scaled and checked to 12 months.
+How much can you pay to acquire a customer, and how fast does it pay back? All figures in US dollars.
+
+![CAC payback grid: months to pay back CAC by first-order tier, margin and CAC](outputs/charts/cac_payback_grid.png)
+
+Each cell is the number of months after the first order until cumulative gross margin covers the CAC
+(0 = the first order alone pays it back; gray ">12" = not within 12 months). Outlined cells meet the 3:1
+12-month LTV:CAC target. Wholesale (*) is fitted on 61 customers: indicative only.
+
+**Maximum CAC at 3:1 LTV:CAC** (12-month LTV in gross margin / 3), with months to pay back at that CAC:
+
+| First-order tier | 30% margin | 40% margin | 50% margin | Payback at max CAC |
+|---|---:|---:|---:|---:|
+| Small (< $473) | $114 | $152 | $190 | 2 months |
+| Mid ($473-1,575) | $259 | $346 | $432 | 1 month |
+| Large ($1,575-3,150) | $636 | $848 | $1,060 | 0 (first order) |
+| Wholesale (>= $3,150)* | $2,340 | $3,120 | $3,901 | 1 month |
+
+**Payback months by CAC, 40% margin** (30% and 50% are in the chart and `outputs/cac_payback_grid.csv`):
+
+| Tier | $50 | $100 | $150 | $200 | $300 | $400 | $500 | $750 | $1,000 | $1,500 | $2,000 | $3,000 | $5,000 | $7,500 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Small | 0 | 0 | 1 | 3 | 7 | 10 | >12 | >12 | >12 | >12 | >12 | >12 | >12 | >12 |
+| Mid | 0 | 0 | 0 | 0 | 0 | 2 | 3 | 8 | 12 | >12 | >12 | >12 | >12 | >12 |
+| Large | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 1 | 5 | 8 | >12 | >12 | >12 |
+| Wholesale* | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 0 | 4 | 9 |
+
+**Full summary by tier and margin** (`outputs/cac_max_by_tier.csv`):
 
 | Tier | Margin | 12m LTV (contribution) | Max CAC at 3:1 | Max CAC, 6-month payback | Max CAC, 12-month payback |
 |---|---:|---:|---:|---:|---:|
@@ -212,10 +234,15 @@ model is only scaled and checked to 12 months.
 | large $1,575-3,150 | 30 / 40 / 50% | $1,908 / $2,545 / $3,181 | $636 / $848 / $1,060 | $1,315 / $1,753 / $2,192 | $1,908 / $2,545 / $3,181 |
 | wholesale >= $3,150* | 30 / 40 / 50% | $7,021 / $9,361 / $11,702 | $2,340 / $3,120 / $3,901 | $4,827 / $6,436 / $8,045 | $7,021 / $9,361 / $11,702 |
 
-*Wholesale: 61 customers in the fit, indicative only.
+How it is built: `scripts/cac_payback_grid.py` reads the scaled month-by-month value of a new customer per tier
+(`outputs/ltv_new_customer_curve_by_tier.csv`, BG/NBD + Gamma-Gamma with repeat purchases scaled to the 2010
+cohorts). Contribution = gross margin x net revenue. Month k = k x 365/12 days after the first order. Payback beyond
+12 months is shown as ">12" because the model is only scaled and checked to 12 months.
+`validation/check_cac_grid.py` recomputes every cell independently.
 
 - **At the 3:1 limit, payback is fast:** 0-2 months for every tier and margin. The first order alone covers the
-  3:1 CAC for large and almost all of it for wholesale (payback month 1), and most of it for small and mid, so the 3:1 rule binds well before payback does.
+  3:1 CAC for large and almost all of it for wholesale, and most of it for small and mid, so the 3:1 rule binds
+  well before payback does.
 - **Tier is only known after the first order.** A channel's bid should use the blended LTV of the tier mix it
   brings in, not a single tier's row (GUESS: per-channel tier mix is not in this dataset).
 - Revenue is net of returns but not of postage, fulfilment or retention marketing costs; margin is the plan's
