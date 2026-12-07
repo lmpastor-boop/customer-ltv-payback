@@ -1,3 +1,4 @@
+-- Money is in US dollars from here on: unit_price = GBP source price x var('usd_per_gbp').
 -- Every raw line, typed, with one boolean per exclusion rule and the first rule that removes it
 -- (waterfall order: sheet overlap, cancellation, negative quantity, missing customer,
 --  postage/fees, non-positive price, exact duplicate).
@@ -14,7 +15,9 @@ typed as (
         trim(Description)                               as description,
         cast(Quantity as integer)                       as quantity,
         cast(InvoiceDate as timestamp)                  as invoice_ts,
-        cast(Price as double)                           as unit_price,
+        -- the one place money is converted: GBP source price -> USD at var('usd_per_gbp')
+        cast(Price as double) * {{ var('usd_per_gbp') }} as unit_price,
+        cast(Price as double)                           as unit_price_gbp,
         cast(cast(CustomerID as integer) as varchar)    as customer_id,
         trim(Country)                                   as country,
         -- raw values kept for exact-duplicate detection
@@ -50,7 +53,7 @@ dupes as (
 
 select
     source_row_id, source_sheet, invoice_id, stock_code, description, quantity, invoice_ts,
-    unit_price, customer_id, country,
+    unit_price, unit_price_gbp, customer_id, country,
     quantity * unit_price as line_revenue,
     is_sheet_overlap, is_cancellation, is_negative_quantity, is_missing_customer_id,
     is_non_product, non_product_category, is_nonpositive_price, is_exact_duplicate,

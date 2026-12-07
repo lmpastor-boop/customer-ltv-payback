@@ -1,11 +1,15 @@
 # Wholesale cutoff and segment rules (v1, chosen 2026-12-07)
 
-Status: **chosen by Larry on 2026-12-07: first-order tiers, wholesale at £2k+.** Items marked GUESS are judgment calls, not findings.
+**All money in US dollars** (Larry, 7 Dec 2026): source prices converted at a fixed $1.575 per £ (2010-2011
+average, FRED AEXUSUK; see README). The cutoffs were chosen in pounds and converted at the same rate, so no
+customer changes segment; customer counts, shares, correlations and percentages below are unchanged.
+
+Status: **chosen by Larry on 2026-12-07: first-order tiers, wholesale at $3,150+ (£2,000+).** Items marked GUESS are judgment calls, not findings.
 
 ## Recommendation in one paragraph
 
-Segment customers by the value of their **first order**, in four tiers: Small (< £300), Mid (£300 to £1,000),
-Large (£1,000 to £2,000) and Wholesale (£2,000 and up). The first order is the only thing a marketer knows when
+Segment customers by the value of their **first order**, in four tiers: Small (< $473), Mid ($473 to $1,575),
+Large ($1,575 to $3,150) and Wholesale ($3,150 and up); in pounds, £300 / £1,000 / £2,000. The first order is the only thing a marketer knows when
 deciding what to pay for a customer, so a CAC grid built on it is usable on day one and cannot leak the future
 into the backtest. Wholesale is kept as its own row of the grid rather than dropped. The existing lifetime-AOV
 flag (`segment`) stays for description only.
@@ -18,24 +22,24 @@ before the data ends. Dec 2009 is excluded because it is the first month of data
 
 | Tier (first order) | Customers | Share | Mean 12m rev | Median 12m rev | Repeat in 12m | Share of 12m rev |
 |---|---|---|---|---|---|---|
-| Small < £300 | 1,732 | 52.0% | £797 | £389 | 65% | 27.4% |
-| Mid £300–1k | 1,427 | 42.8% | £1,677 | £1,130 | 77% | 47.5% |
-| Large £1k–2k | 128 | 3.8% | £3,737 | £2,793 | 82% | 9.5% |
-| Wholesale £2k+ | 46 | 1.4% | £17,127 | £8,412 | 80% | 15.6% |
+| Small < $473 | 1,732 | 52.0% | $1,255 | $613 | 65% | 27.4% |
+| Mid $473–1,575 | 1,427 | 42.8% | $2,641 | $1,780 | 77% | 47.5% |
+| Large $1,575–3,150 | 128 | 3.8% | $5,886 | $4,399 | 82% | 9.5% |
+| Wholesale $3,150+ | 46 | 1.4% | $26,975 | $13,249 | 80% | 15.6% |
 
-**Net of returns** (returns netted per the cleaning thread, 12-month window): Small £735 mean / £383 median
-(7.8% returned), Mid £1,647 / £1,118 (1.8%), Large £3,677 / £2,753 (1.6%), Wholesale £16,227 / £7,744 (5.3%).
-Spearman 0.62; the £2k jump holds (£4,179 to £13,031 mean). Conclusions below are unchanged on a net basis.
+**Net of returns** (returns netted per the cleaning thread, 12-month window): Small $1,158 mean / $603 median
+(7.8% returned), Mid $2,594 / $1,761 (1.8%), Large $5,791 / $4,336 (1.6%), Wholesale $25,558 / $12,197 (5.3%).
+Spearman 0.62; the $3,150 (£2k) jump holds ($6,582 to $20,524 mean). Conclusions below are unchanged on a net basis.
 
 1. **First-order value predicts 12-month value well.** Spearman rank correlation 0.63. Every tier step raises
    both mean and median, and customers end up spending about 2.1 to 2.5 times their first order in all tiers.
-2. **There is a real jump at £2,000.** Mean 12-month revenue climbs smoothly to £4,246 for first orders of
-   £1,500–2,000, then jumps to £13,687 for £2,000–3,000 (median £3,264 to £6,782). Above £2,000 the mean is
+2. **There is a real jump at $3,150 (£2,000).** Mean 12-month revenue climbs smoothly to $6,687 for first orders of
+   $2,363–3,150 (£1,500–2,000), then jumps to $21,557 for $3,150–4,725 (£2,000–3,000) (median $5,141 to $10,682). Above $3,150 the mean is
    twice the median, which is the "few huge accounts distort averages" problem the plan names.
 3. **Wholesale is also visible in units.** 37 of the 46 Wholesale-tier customers bought 1,000+ units in their
-   first order, against 1 of 1,732 Small customers. This backs the £ cutoff with a quantity signal.
-4. **Lifetime AOV has no natural break.** Customer AOV is a smooth log-normal curve (median £278, p99 £1,907),
-   so the current £2,000 AOV cutoff is a percentile pick, not a visible gap.
+   first order, against 1 of 1,732 Small customers. This backs the dollar cutoff with a quantity signal.
+4. **Lifetime AOV has no natural break.** Customer AOV is a smooth log-normal curve (median $438, p99 $3,004),
+   so the current $3,150 (£2,000) AOV cutoff is a percentile pick, not a visible gap.
 5. **Country does not separate value once order size is known.** Within each first-order band, UK and
    international customers have similar 12-month revenue. International is only 8.5% of customers (283),
    too thin to be its own grid row. GUESS: keep country as a filter in the dashboard, not a grid segment.
@@ -47,13 +51,13 @@ calibration period (first order by 2011-06-30): Small 2,602, Mid 2,148, Large 19
 
 | Option | Rule | Customers | Known at acquisition? | Pros | Cons |
 |---|---|---|---|---|---|
-| **A (recommended)** | First order ≥ £2,000 | 80 | Yes | No leakage; matches the visible £2k jump; usable in a CAC grid | Misses accounts that start small then grow (only 22 of the 26 lifetime-AOV wholesale in the 2010 window are caught) |
-| B (current pipeline) | Lifetime AOV ≥ £2,000 | 54 | No | Captures "always big" accounts | Uses future orders, so it leaks in a backtest; can't be applied to a new customer |
-| C | Calibration-period AOV ≥ £2,000 | (pipeline `segment_calibration`) | Partly | Safe for the backtest | Still not known at first order; tier can change as orders arrive |
-| D | First order ≥ 1,000 units | ~ similar set | Yes | Matches how a wholesaler thinks (case quantities) | Units mix cheap and dear items; £ is what the CAC grid needs |
+| **A (recommended)** | First order ≥ $3,150 (£2,000) | 80 | Yes | No leakage; matches the visible $3,150 jump; usable in a CAC grid | Misses accounts that start small then grow (only 22 of the 26 lifetime-AOV wholesale in the 2010 window are caught) |
+| B (current pipeline) | Lifetime AOV ≥ $3,150 (£2,000) | 54 | No | Captures "always big" accounts | Uses future orders, so it leaks in a backtest; can't be applied to a new customer |
+| C | Calibration-period AOV ≥ $3,150 (£2,000) | (pipeline `segment_calibration`) | Partly | Safe for the backtest | Still not known at first order; tier can change as orders arrive |
+| D | First order ≥ 1,000 units | ~ similar set | Yes | Matches how a wholesaler thinks (case quantities) | Units mix cheap and dear items; money value is what the CAC grid needs |
 
-Threshold sensitivity: lowering to £1,000 would put 311 customers (5.3%) in Wholesale and blur it with the
-Large tier, which behaves like a scaled-up Mid tier (82% repeat, median £2,793). Raising to £5,000 leaves 8
+Threshold sensitivity: lowering to $1,575 (£1,000) would put 311 customers (5.3%) in Wholesale and blur it with the
+Large tier, which behaves like a scaled-up Mid tier (82% repeat, median $4,399). Raising to $7,875 (£5,000) leaves 8
 customers in the 2010 window, too few to report.
 
 ## Trade-offs to know
@@ -62,14 +66,14 @@ customers in the 2010 window, too few to report.
   payback number for that row will be noisy; GUESS: show it with an interval or as "indicative".
 - **Segment vs cap.** The plan says "segment or cap". This proposal segments. The p99 cap
   (`total_revenue_capped_p99`) remains as a sensitivity check for the blended number.
-- **Season mix.** Q1 2010 acquisitions spent £1,951 in 12 months vs £1,022 for Q4. That is a cohort effect, not a
+- **Season mix.** Q1 2010 acquisitions spent $3,073 in 12 months vs $1,610 for Q4. That is a cohort effect, not a
   segment, and is already handled by the cohort dimension.
-- **Mid is wide.** £300–600 (mean £1,441) and £600–1k (mean £2,488) differ. Splitting gives five tiers; GUESS:
+- **Mid is wide.** $473–945 (£300–600) (mean $2,270) and $945–1,575 (£600–1k) (mean $3,919) differ. Splitting gives five tiers; GUESS:
   four reads better in a grid for a marketing leader.
 
 ## What changed in the pipeline
 
-- `dbt_project.yml`: new vars `tier_small_max` (300), `tier_mid_max` (1000), `wholesale_first_order_min` (2000).
+- `dbt_project.yml`: new vars `tier_small_max`, `tier_mid_max`, `wholesale_first_order_min`; now in USD (472.5, 1575, 3150 = £300 / £1,000 / £2,000).
 - `dim_customers`: new columns `acquisition_tier` (small/mid/large/wholesale) and `is_wholesale_at_acquisition`.
   Old `segment` and `segment_calibration` untouched.
 - Tests: not-null and accepted-values on `acquisition_tier`; `validation/independent_checks.py` recounts each

@@ -16,12 +16,16 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from load_raw import read_source  # noqa: E402  (same file reader, separate cleaning logic)
+from currency import USD_PER_GBP  # noqa: E402
 
 NON_PRODUCT = set(pd.read_csv(ROOT / "dbt/seeds/non_product_stock_codes.csv")["stock_code"].str.upper())
 COLS = ["Invoice", "StockCode", "Description", "Quantity", "InvoiceDate", "Price", "CustomerID", "Country"]
 
 src = next(p for p in [ROOT / "data/raw/online_retail_II.xlsx", ROOT / "data/raw/onlineretail2.rda"] if p.exists())
 df = read_source(src)
+# All money in US dollars, as in dbt: convert the GBP source price once, keep the GBP price for the tier check.
+df["price_gbp"] = df.Price
+df["Price"] = df.Price * USD_PER_GBP
 con = duckdb.connect(str(ROOT / "data/warehouse.duckdb"), read_only=True)
 failures = []
 
@@ -36,6 +40,10 @@ def check(name, mine, theirs, tol=1e-6):
     if not ok:
         failures.append(name)
 
+
+import re  # noqa: E402
+dbt_rate = float(re.search(r"usd_per_gbp:\s*([0-9.]+)", (ROOT / "dbt/dbt_project.yml").read_text()).group(1))
+check("USD per GBP: scripts/currency.py = dbt var usd_per_gbp", USD_PER_GBP, dbt_rate)
 
 # --- waterfall, applied in the same order as dbt but written independently ---
 overlap = (df.source_sheet == 1) & (df.InvoiceDate >= "2010-12-01")
@@ -89,8 +97,15 @@ check("customers active in calibration (to 2011-06-30)", cal.cust.nunique(),
 
 # --- acquisition tier (first-order value bands; thresholds mirror dbt vars tier_* / wholesale_first_order_min) ---
 first_order = orders.sort_values(["ts", "Invoice"]).groupby("cust").rev.first()
-tier_pd = pd.cut(first_order, [-np.inf, 300, 1000, 2000, np.inf], right=False,
-                 labels=["small", "mid", "large", "wholesale"]).value_counts()
+bands_usd = [-np.inf, 300 * USD_PER_GBP, 1000 * USD_PER_GBP, 2000 * USD_PER_GBP, np.inf]
+tier_cust = pd.cut(first_order, bands_usd, right=False, labels=["small", "mid", "large", "wholesale"])
+tier_pd = tier_cust.value_counts()
+# the cutoffs were chosen in GBP (300 / 1,000 / 2,000): same customers in each tier either way
+clean["rev_gbp"] = clean.Quantity * clean.price_gbp
+o_gbp = clean.groupby("Invoice").agg(cust=("CustomerID", "first"), ts=("InvoiceDate", "min"), rev=("rev_gbp", "sum")).reset_index()
+first_gbp = o_gbp.sort_values(["ts", "Invoice"]).groupby("cust").rev.first()
+tier_gbp = pd.cut(first_gbp, [-np.inf, 300, 1000, 2000, np.inf], right=False, labels=["small", "mid", "large", "wholesale"])
+check("customers whose tier differs between GBP and USD cutoffs", int((tier_gbp.astype(str) != tier_cust.loc[tier_gbp.index].astype(str)).sum()), 0)
 tier_db = con.sql("select acquisition_tier, count(*) n from dim_customers group by 1").fetchdf().set_index("acquisition_tier")["n"]
 for t in ["small", "mid", "large", "wholesale"]:
     check(f"customers in acquisition tier {t}", int(tier_pd[t]), int(tier_db.get(t, 0)))

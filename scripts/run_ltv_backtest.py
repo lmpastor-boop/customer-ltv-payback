@@ -111,7 +111,7 @@ def main():
     ax.bar(x + w, dec.baseline_net / dec.customers, w, label="Past average", color="#c9a227")
     ax.set_xticks(x)
     ax.set_xlabel("Decile of predicted value (1 = highest)")
-    ax.set_ylabel("Net revenue per customer, Jul 1 - Dec 9 2011 (£)")
+    ax.set_ylabel("Net revenue per customer, Jul 1 - Dec 9 2011 (US$)")
     ax.set_title("Backtest by decile: fitted through 30 Jun 2011")
     ax.legend(frameon=False)
     ax.spines[["top", "right"]].set_visible(False)

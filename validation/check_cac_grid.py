@@ -45,7 +45,7 @@ for tier, pars in P["per_tier_bgnbd_new_customers"].items():
         worst = max(worst, abs(mine / model - 1))
     check(f"{tier}: value curve months 0-12, max rel diff (<{tol:.1%})", worst < tol, f"{worst:.3%}")
     m12 = curve[(curve.tier == tier) & (curve.month == 12)].cumulative_net_scaled.item()
-    check(f"{tier}: month-12 curve = scaled 12m LTV", abs(m12 - new.loc[tier, "ltv_12m_net_scaled"]) < 1e-6, f"£{m12:,.2f}")
+    check(f"{tier}: month-12 curve = scaled 12m LTV", abs(m12 - new.loc[tier, "ltv_12m_net_scaled"]) < 1e-6, f"${m12:,.2f}")
 
 # 2. grid cells and summary, plain loops
 bad = 0

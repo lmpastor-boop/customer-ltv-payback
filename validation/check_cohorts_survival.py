@@ -20,6 +20,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from load_raw import read_source  # noqa: E402  (file reader only; cleaning below is separate)
+from currency import USD_PER_GBP  # noqa: E402
 
 OUT = ROOT / "outputs"
 COLS = ["Invoice", "StockCode", "Description", "Quantity", "InvoiceDate", "Price", "CustomerID", "Country"]
@@ -36,6 +37,7 @@ def check(name, ok, detail):
 # ---- clean lines -> orders, straight from the source file ----
 src = next(p for p in [ROOT / "data/raw/online_retail_II.xlsx", ROOT / "data/raw/onlineretail2.rda"] if p.exists())
 raw = read_source(src)
+raw["Price"] = raw.Price * USD_PER_GBP      # all money in US dollars, as in dbt
 raw = raw[~((raw.source_sheet == 1) & (raw.InvoiceDate >= "2010-12-01"))]       # sheet overlap
 is_canc = raw.Invoice.astype(str).str.upper().str.startswith("C")
 canc = raw[is_canc & raw.CustomerID.notna() & (raw.Quantity < 0) & (raw.Price > 0)
@@ -72,7 +74,7 @@ netted["rtn"] = -(netted.Quantity * netted.Price)
 netted = netted.join(cohort, on="cust")
 netted["k"] = (netted.InvoiceDate.dt.to_period("M") - netted.cohort).map(lambda x: x.n)
 rets = netted.groupby(["cohort", "k"]).rtn.sum().reset_index()
-print(f"netted {len(netted):,} return lines worth £{netted.rtn.sum():,.0f}\n")
+print(f"netted {len(netted):,} return lines worth ${netted.rtn.sum():,.0f}\n")
 grid = grid.merge(act, how="left").merge(rets, how="left").fillna({"active": 0, "rev": 0, "rtn": 0})
 grid["size"] = grid.cohort.map(size)
 grid["ret"] = grid.active / grid["size"]
@@ -88,11 +90,11 @@ check("cohort grid cells", (m._merge == "both").all() and len(m) == len(db), f"p
 d_ret = np.abs(m.ret - m.retention_rate).max()
 check("retention rate, max abs diff (all cells)", d_ret < 1e-12, f"{d_ret:.2e}")
 d_cum = np.abs(m.cum_rev_pc - m.cumulative_revenue_per_customer).max()
-check("cumulative gross revenue per customer, max abs diff (£)", d_cum < 1e-6, f"{d_cum:.2e}")
+check("cumulative gross revenue per customer, max abs diff ($)", d_cum < 1e-6, f"{d_cum:.2e}")
 d_ret_v = np.abs(m.rtn - m.returns).max()
-check("netted returns per cell, max abs diff (£)", d_ret_v < 1e-6, f"{d_ret_v:.2e}")
+check("netted returns per cell, max abs diff ($)", d_ret_v < 1e-6, f"{d_ret_v:.2e}")
 d_net = np.abs(m.cum_net_pc - m.cumulative_net_revenue_per_customer).max()
-check("cumulative net revenue per customer, max abs diff (£)", d_net < 1e-6, f"{d_net:.2e}")
+check("cumulative net revenue per customer, max abs diff ($)", d_net < 1e-6, f"{d_net:.2e}")
 
 # ---- 3. Kaplan-Meier, hand-written product-limit estimator ----
 end = orders.date.max()
