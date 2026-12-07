@@ -10,7 +10,10 @@ downstream is in USD. Segment cutoffs chosen in pounds are converted at the same
 $472.50 / $1,575 / $3,150), so every customer stays in the same segment (checked). The rate lives in
 `scripts/currency.py` and `dbt/dbt_project.yml`; `independent_checks.py` checks they match. (Decided by Larry, 7 Dec 2026.)
 Status: **steps 1 to 6 first version** (cleaning, cohorts, survival, BG/NBD + Gamma-Gamma LTV, backtest,
-CAC payback grid). Still to come: "where it breaks".
+CAC payback grid), plus the memo and "where it breaks" (step 7).
+
+**Read first:** [What we can afford to pay for a customer](memo/what_to_pay_for_a_customer.md) (one-page memo for a
+marketing leader) and [Where it breaks](memo/where_it_breaks.md) (limits of the model and grid).
 
 ## Run it
 
@@ -247,6 +250,22 @@ cohorts). Contribution = gross margin x net revenue. Month k = k x 365/12 days a
   brings in, not a single tier's row (GUESS: per-channel tier mix is not in this dataset).
 - Revenue is net of returns but not of postage, fulfilment or retention marketing costs; margin is the plan's
   assumed 30/40/50%, not a measured figure.
+
+## Where it breaks (step 7)
+
+Full list, with the direction of each bias and what would fix it: [memo/where_it_breaks.md](memo/where_it_breaks.md).
+The ones that matter most:
+
+- **No seasonality.** The model assumes steady buying; it missed the November surge and came in 19% under the
+  Jul-Dec 2011 holdout. Only 5.3 of the 12 months are tested out of sample.
+- **One pooled repeat-scaling factor (0.829)** for all tiers; per-tier ratios run 0.70 to 0.86, so large is
+  about 9% generous and wholesale about 9% cautious.
+- **Wholesale is indicative** (61 customers in the fit, -40% in the backtest).
+- **No real CAC, margin or channel data.** Margins are assumed, costs beyond returns are ignored, and nothing
+  shows what marketing caused; an incrementality test is the missing piece.
+- **Data choices:** returns netted only when matched to an earlier purchase; Dec 2009 cohort excluded; guest
+  checkouts (21.7% of raw rows) dropped; one fixed exchange rate ($1.575 per £, about 2% either way).
+- **One UK retailer, 2009 to 2011.** The method transfers; the dollar ceilings do not.
 
 ## Tests and checks
 
