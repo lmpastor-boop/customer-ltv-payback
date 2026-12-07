@@ -192,6 +192,16 @@ for tr in ["small", "mid", "large", "wholesale"]:
     check(f"{tr}: 2010-cohort actual 12m repeat purchase days", abs(reps.loc[ids].mean() - new.loc[tr, "actual_repeat_purchases_12m_2010"]) < 1e-9,
           f"{reps.loc[ids].mean():.3f}")
 
+# scaled LTV (fed to the CAC grid): one pooled factor = 2010 actual / model repeat days, weighted by cohort size
+n10 = tier.loc[c10.index].astype(str).value_counts()
+act_days = sum(reps.loc[tier.loc[c10.index][tier.loc[c10.index] == tr].index].sum() for tr in new.index)
+mod_days = sum(n10[tr] * new.loc[tr, "expected_repeat_purchases_12m"] for tr in new.index)
+k = act_days / mod_days
+check("repeat scale factor", abs(k - new.repeat_scale_factor.iloc[0]) < 1e-9, f"{k:.4f}")
+for tr in new.index:
+    v = new.loc[tr, "first_order_net"] + k * new.loc[tr, "expected_repeat_purchases_12m"] * new.loc[tr, "expected_repeat_spend_net"]
+    check(f"{tr}: scaled 12m LTV", abs(v - new.loc[tr, "ltv_12m_net_scaled"]) < 1e-6, f"£{v:,.2f}")
+
 print()
 if failures:
     print(f"{len(failures)} check(s) failed: {failures}")

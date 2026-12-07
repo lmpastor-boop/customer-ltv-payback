@@ -160,13 +160,17 @@ def main():
     rep_spend = pd.Series(gg_fresh.expected_customer_spend(data=rep).mean(("chain", "draw")).values,
                           index=rep.index).groupby(rep.tier).mean()
     first_day_net = daily.sort_values("order_date").groupby("customer_id").net_revenue.first()
-    new_rows = []
+    new_rows, curve_rows = [], []
     for t in m.TIERS:
         sub = fresh[fresh.tier == t][["customer_id", "frequency", "recency", "T", "monetary_value"]]
         bg_t, _ = m.fit_models(sub, method=METHOD, spend=False)
         n_purch = float(bg_t.expected_purchases_new_customer(t=365).mean())
         spend = float(rep_spend[t])
         first_net = first_day_net[first_day_net.index.isin(sub.customer_id)].mean()
+        months = np.arange(0, 13)  # month k = k x 365/12 days, so month 12 = the 365-day LTV horizon
+        curve_purch = [float(bg_t.expected_purchases_new_customer(t=float(k * 365 / 12)).mean()) if k else 0.0 for k in months]
+        curve_rows.extend({"tier": t, "month": int(k), "expected_repeat_purchases": cp,
+                           "first_order_net": first_net, "expected_repeat_spend_net": spend} for k, cp in zip(months, curve_purch))
         new_rows.append({"tier": t, "customers_in_fit": len(sub),
                          "first_order_net": first_net, "expected_repeat_purchases_12m": n_purch,
                          "expected_repeat_spend_net": spend,
@@ -197,6 +201,17 @@ def main():
                                   actual_12m_net_2010_cohorts=("actual_12m_net", "mean"))
     emp["actual_repeat_spend_net_2010"] = dd.groupby("tier").net_revenue.mean()
     new = new.merge(emp, left_on="tier", right_index=True, how="left")
+    # DECIDED by Larry 2026-12-07: feed the CAC grid with the model scaled to 2010 actuals. One pooled factor
+    # (actual / model repeat purchase days, weighted by each tier's 2010 cohort size) scales repeat purchases,
+    # so the model's tier shape is kept while its overcount of repeat purchases is removed.
+    w = new.customers_2010
+    scale = float((w * new.actual_repeat_purchases_12m_2010).sum() / (w * new.expected_repeat_purchases_12m).sum())
+    new["repeat_scale_factor"] = scale
+    new["ltv_12m_net_scaled"] = new.first_order_net + scale * new.repeat_value_12m_net
+    params["repeat_scale_factor"] = scale
+    curve = pd.DataFrame(curve_rows)
+    curve["cumulative_net_scaled"] = curve.first_order_net + scale * curve.expected_repeat_purchases * curve.expected_repeat_spend_net
+    curve.to_csv(m.OUT / "ltv_new_customer_curve_by_tier.csv", index=False)
     new.drop(columns=["bgnbd"]).to_csv(m.OUT / "ltv_12m_new_customer_by_tier.csv", index=False)
     print(new.drop(columns=["bgnbd"]).round(2).to_string())
     params["full_data"] = {"bgnbd": m.params(bg_f), "gamma_gamma": m.params(gg_f)}

@@ -1,8 +1,8 @@
 # customer-ltv-payback
 
 Backtested 12-month customer LTV model and CAC payback grid on UCI Online Retail II.
-Status: **steps 1 to 5 first version** (cleaning, cohorts, survival, BG/NBD + Gamma-Gamma LTV, backtest).
-Still to come: unit economics (CAC payback grid) and "where it breaks".
+Status: **steps 1 to 6 first version** (cleaning, cohorts, survival, BG/NBD + Gamma-Gamma LTV, backtest,
+CAC payback grid). Still to come: "where it breaks".
 
 ## Run it
 
@@ -178,8 +178,38 @@ The 2010 comparison is in-sample (those customers are in the fit), so it is a sa
 matches the 2010 cohorts within 4% for small to large; the model's repeat-purchase count is 16-43% too high, and
 BG/NBD, MBG/NBD and Pareto/NBD all gave the same counts.
 
+**Scaled LTV (used for the CAC grid; DECIDED by Larry, 7 Dec 2026).** The model's repeat purchases are multiplied by
+one pooled factor, **0.829** = actual / model repeat purchase days for the 2010 cohorts, weighted by tier size. This
+keeps the model's tier shape and removes its overcount. Scaled 12-month net LTV: small **£731**, mid **£1,646**,
+large **£3,997**, wholesale **£14,661** (indicative); vs 2010 actuals -2%, -1%, +8%, -10%.
+Month-by-month values: `ltv_new_customer_curve_by_tier.csv`.
+
 **Caveat.** The holdout is 162 days but the target is 12 months, so the 12-month figure itself is not directly
 validated by the backtest. Revenue, not margin: unit economics come later.
+
+## CAC payback grid (step 6)
+
+`scripts/cac_payback_grid.py` -> `outputs/cac_payback_grid.csv` (every tier x margin x CAC cell),
+`outputs/cac_max_by_tier.csv` (summary) and `outputs/charts/cac_payback_grid.png`.
+Contribution = gross margin x net revenue. Payback month = first month after the first order (month k = k x 365/12
+days; 0 = the first order itself) when cumulative contribution covers CAC; ">12" if not within 12 months, since the
+model is only scaled and checked to 12 months.
+
+| Tier | Margin | 12m LTV (contribution) | Max CAC at 3:1 | Max CAC, 6-month payback | Max CAC, 12-month payback |
+|---|---:|---:|---:|---:|---:|
+| small < £300 | 30 / 40 / 50% | £219 / £293 / £366 | £73 / £97 / £122 | £143 / £190 / £238 | £219 / £293 / £366 |
+| mid £300-1k | 30 / 40 / 50% | £494 / £658 / £823 | £165 / £219 / £274 | £327 / £436 / £545 | £494 / £658 / £823 |
+| large £1k-2k | 30 / 40 / 50% | £1,199 / £1,599 / £1,998 | £400 / £533 / £666 | £828 / £1,104 / £1,380 | £1,199 / £1,599 / £1,998 |
+| wholesale >= £2k* | 30 / 40 / 50% | £4,398 / £5,864 / £7,330 | £1,466 / £1,955 / £2,443 | £3,034 / £4,045 / £5,056 | £4,398 / £5,864 / £7,330 |
+
+*Wholesale: 61 customers in the fit, indicative only.
+
+- **At the 3:1 limit, payback is fast:** 0-2 months for every tier and margin. The first order alone covers the
+  3:1 CAC for large and wholesale, and most of it for small and mid, so the 3:1 rule binds well before payback does.
+- **Tier is only known after the first order.** A channel's bid should use the blended LTV of the tier mix it
+  brings in, not a single tier's row (GUESS: per-channel tier mix is not in this dataset).
+- Revenue is net of returns but not of postage, fulfilment or retention marketing costs; margin is the plan's
+  assumed 30/40/50%, not a measured figure.
 
 ## Tests and checks
 
@@ -195,6 +225,8 @@ validated by the backtest. Revenue, not margin: unit economics come later.
 - `validation/check_ltv_backtest.py`: rebuilds orders and returns from the source file in pandas, then re-checks every
   calibration summary (frequency, recency, T, net repeat value), holdout actuals, the baseline, total error, MAE,
   top-20% capture and decile sums (all exact), plus BG/NBD and Gamma-Gamma predictions from the closed-form formulas
-  with scipy (within 1% of the model; 2.5% for the 61-customer wholesale fit) and the 2010-cohort actuals.
+  with scipy (within 1% of the model; 2.5% for the 61-customer wholesale fit), the 2010-cohort actuals and the 0.829 scale.
+- `validation/check_cac_grid.py`: rebuilds each tier's month-by-month value curve from the closed-form BG/NBD formula
+  (within 0.6%) and recomputes all 180 grid cells and 12 summary rows with plain loops (exact match).
 
 Built AI-first with Claude Code; the key figures above were re-checked with the independent pandas script.
